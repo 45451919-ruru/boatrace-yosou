@@ -1,0 +1,28 @@
+name: fetch-sample
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y lhasa
+          mkdir -p sample tmp/b tmp/k
+          D=$(TZ=Asia/Tokyo date -d yesterday +%y%m%d)
+          M=$(TZ=Asia/Tokyo date -d yesterday +%Y%m)
+          for t in b k; do
+            T=${t^^}
+            curl -fsSL -o tmp/$t.lzh "https://www1.mbrace.or.jp/od2/$T/$M/$t$D.lzh"
+            lha xqw=tmp/$t tmp/$t.lzh
+            cat tmp/$t/* | iconv -f CP932 -t UTF-8 | head -n 200 > sample/$T.txt
+            test -s sample/$T.txt
+            sleep 5
+          done
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add sample
+          git commit -m "Add sample data"
+          git push
